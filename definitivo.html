@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Surpresa para a minha princesa — Jogo</title>
+<style>
+  :root{
+    --bg:#fff7fb; --pink:#e91e63; --card:#fff; --muted:#666;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:Inter,system-ui,Arial,Helvetica,sans-serif;
+    background:linear-gradient(180deg,#fff,#fff6fb);display:flex;align-items:center;justify-content:center;padding:12px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%;max-width:920px;border-radius:16px;overflow:hidden;box-shadow:0 18px 60px rgba(10,10,10,0.08);background:linear-gradient(180deg,#fff,#fff6f9)}
+  header{padding:16px;text-align:center;background:linear-gradient(90deg,#ffdce6,#fff1f6);border-bottom:1px solid rgba(0,0,0,0.04)}
+  header h1{margin:0;font-size:20px;color:var(--pink)}
+  header p{margin:6px 0 0 0;color:var(--muted);font-size:13px}
+  main{padding:18px}
+  .progress{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+  .dot{width:12px;height:12px;border-radius:50%;background:#f3d7de;box-shadow:inset 0 -4px 6px rgba(0,0,0,0.04)}
+  .dot.active{background:linear-gradient(90deg,var(--pink),#ff9ab3)}
+  .title{font-size:18px;color:var(--pink);text-align:center;margin:0}
+  .subtitle{font-size:14px;color:var(--muted);text-align:center;margin:6px 0 14px 0}
+
+  /* FASE 1 */
+  #phase1Area{position:relative;width:100%;height:340px;border-radius:12px;background:linear-gradient(180deg,#fff7fb,#fff1f6);border:2px dashed rgba(233,30,99,0.12);overflow:hidden;display:flex;align-items:center;justify-content:center}
+  #phase1Hint{position:absolute;top:12px;left:14px;color:var(--muted);font-size:13px}
+  #phase1Counter{position:absolute;top:12px;right:14px;font-size:13px;color:var(--muted)}
+  .heart{
+    position:absolute;width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:26px;color:#fff;background:linear-gradient(180deg,#ff7aa3,#ff3d77);box-shadow:0 8px 20px rgba(231,107,140,0.18);
+    touch-action:manipulation;cursor:pointer;user-select:none;border:2px solid rgba(255,255,255,0.6);
+  }
+  .heart.pop{animation:pop .34s ease-out}
+  @keyframes pop{0%{transform:scale(.7)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+  /* FASE 2 */
+  .quiz{display:flex;flex-direction:column;gap:12px;padding:6px 0}
+  .line{font-size:16px;color:#222;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .line label{color:#444}
+  .line input{padding:8px 10px;border-radius:8px;border:1px solid #eee;font-size:15px;min-width:120px}
+
+  /* FASE 3 */
+  .dropzone{min-height:64px;border:2px dashed rgba(0,0,0,0.06);border-radius:10px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;background:#fff}
+  .word{background:linear-gradient(180deg,#fff,#fff5f8);padding:8px 12px;border-radius:20px;border:1px solid rgba(0,0,0,0.04);cursor:grab;user-select:none}
+  .controls{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  .btn{padding:10px 14px;border-radius:12px;border:none;background:linear-gradient(90deg,var(--pink),#ff9ab3);color:#fff;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid rgba(0,0,0,0.06)}
+
+  /* FINAL */
+  .finalOverlay{position:fixed;inset:0;background:rgba(10,10,10,0.48);display:flex;align-items:center;justify-content:center;visibility:hidden;opacity:0;transition:opacity .28s;z-index:9999}
+  .finalOverlay.show{visibility:visible;opacity:1}
+  .finalCard{background:#fff;width:92%;max-width:760px;border-radius:12px;padding:20px;max-height:86%;overflow:auto;box-shadow:0 30px 80px rgba(10,10,10,0.36)}
+  .finalCard h2{color:var(--pink);margin:0 0 10px 0}
+  .finalCard p{line-height:1.62;color:#222;margin:0 0 12px 0}
+  .finalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+
+  /* responsive */
+  @media(max-width:520px){
+    .heart{width:46px;height:46px;font-size:22px}
+    #phase1Area{height:300px}
+    .line input{min-width:80px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" role="application" aria-label="Jogo surpresa para Larissa">
+  <header>
+    <h1>Surpresa para a minha princesa 💖</h1>
+    <p>Complete as 3 fases até a mensagem final aparecer</p>
+  </header>
+
+  <main>
+    <div class="progress"><div id="dot1" class="dot active"></div><div id="dot2" class="dot"></div><div id="dot3" class="dot"></div></div>
+    <h2 class="title" id="phaseTitle">Fase 1 — Colete 12 corações</h2>
+    <p class="subtitle" id="phaseSubtitle">Clique nos corações que aparecem — um por vez.</p>
+
+    <!-- FASE 1 -->
+    <section id="phase1">
+      <div id="phase1Area" aria-live="polite">
+        <div id="phase1Hint">Toque para coletar</div>
+        <div id="phase1Counter">0 / 12</div>
+        <!-- hearts aparecem aqui -->
+      </div>
+      <div style="display:flex;justify-content:center;margin-top:12px">
+        <button id="restart1" class="btn ghost">Reiniciar Fase 1</button>
+      </div>
+    </section>
+
+    <!-- FASE 2 -->
+    <section id="phase2" style="display:none">
+      <h2 class="title">Fase 2 — Complete o trecho</h2>
+      <p class="subtitle">Complete o trecho abaixo de uma música. <em>eu</em> te amo</p>
+      <div class="quiz" id="quizArea" aria-label="Complete o trecho">
+        <div class="line">Amor da minha <label>_____</label> <input data-answer="vida" autocomplete="off" /></div>
+        <div class="line">Daqui até a <label>_____</label> <input data-answer="eternidade" autocomplete="off" /></div>
+        <div class="line">Nossos destinos foram <label>_____</label> <input data-answer="traçados" autocomplete="off" /></div>
+        <div class="line">Na <label>_____</label> <input data-answer="maternidade" autocomplete="off" /></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+        <button id="check2" class="btn">Verificar</button>
+        <button id="restart2" class="btn ghost">Limpar</button>
+      </div>
+    </section>
+
+    <!-- FASE 3 -->
+    <section id="phase3" style="display:none">
+      <h2 class="title">Fase 3 — Monte a frase</h2>
+      <p class="subtitle">Arraste as palavras para formar a frase correta</p>
+      <div id="dropzone" class="dropzone" aria-label="Área para montar a frase"></div>
+      <div id="wordRow" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px"></div>
+      <div class="controls">
+        <button id="check3" class="btn">Conferir</button>
+        <button id="restart3" class="btn ghost">Embaralhar</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- FINAL -->
+<div id="finalOverlay" class="finalOverlay" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="finalCard" role="document">
+    <h2 id="finalTitle">Larissa, meu amor</h2>
+    <div id="finalText">
+      <!-- Mensagem longa será inserida aqui -->
+    </div>
+    <div class="finalActions">
+      <button id="copyFinal" class="btn ghost">Copiar mensagem</button>
+      <button id="closeFinal" class="btn">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ====== CONFIG ====== */
+const senderName = "Gabriel";
+/* Texto final — coloque seu textão aqui. Eu já preenchi com uma versão longa; edite se quiser. */
+const finalMessage = `
+Hoje, Larissa, eu celebro o milagre que é você. Celebrar você é celebrar o som do seu riso, o jeito leve que
+você busca levar a vida, e a coragem que você tem de ser inteira, mesmo nas pequenas coisas do dia a dia.
+
+Você transformou meus dias mais simples em histórias que quero guardar. Transformou noites monótonas em promessas de aventura,
+transformou silêncios em cumplicidade. Quando penso em futuro, penso em você em cada detalhe: na sua mão buscando a minha,
+na sua voz (eu amo a sua voz) contando as pequenas conquistas, na sua presença serena que faz todo o resto se encaixar.
+
+Amar você me ensina paciência e alegria. Me mostra que cuidar é também celebrar, que atenção é um presente,
+que as maiores coisas cabem em gestos pequenos. Você é todas essas coisas e muito mais.
+
+Hoje desejo que cada sonho seu encontre caminho, que cada plano brote em sorrisos (eu amo o seu sorriso), que as surpresas da vida
+se alinhem a favor do seu coração. Aliás, elas já estão alinhadas! Afinal, a sorte gosta tanto de você quanto eu gosto.
+Que você tenha coragem de ir atrás do que acende fogo dentro de você, e que eu esteja sempre por perto para aplaudir,
+para segurar, para rir e para dividir a vida.
+
+Quero estar contigo nos dias de festa e nos dias comuns. Quero ouvir seus projetos, guardar suas memórias e construir com você uma casa feita de risos,
+respeito e muitas loucuras. Quero aprender com seus erros, comemorar suas vitórias, e saber que, mesmo longe às vezes, pertenceremos ao mesmo lugar:
+ao lugar seguro um do outro. Quero curtir cada momento com você, desde os grandes até os mais simples. Quero a alegria de ser o pai dos seus filhos,
+de acompanhar você em cada fase desse momento único para nós dois. Mas também quero estar nas pequenas rotinas: ir ao mercado contigo, rir dos preços absurdos
+KKKKKK e encher o carrinho com besteiras que a gente sabe que não precisava, mas que vão nos render algumas risadas depois. Quero deitar no sofá com você,
+assistir filmes até tarde, discutir sobre qual é o melhor final e rir quando um de nós dormir no meio da história. Quero dividir a cama bagunçada,
+as músicas cantadas sem afinação no carro e até as discussões bobas que acabam virando abraço (brigas e discussões não combinam com a gente).
+Quero ser quem segura sua mão no meio do caos e quem dança com você na sala sem motivo nenhum. Quero dividir silêncios confortáveis, piadas internas
+e planos malucos. Quero que a nossa vida seja cheia dessas pequenas cenas que parecem simples, mas que juntas vão contar a história mais bonita: a nossa.
+NINGUÉM MAIS FELIZ QUE EU E VOCÊ. 
+
+Feliz aniversário, meu amor. Se eu pudesse traduzir em cores o efeito que você tem em mim, pintaria um céu que nunca se apaga.
+Se eu pudesse te dar uma música, tocaria todas as que lembram você, porque você é trilha sonora da minha vida.
+Eu te amo, hoje e em todos os dias que virão.
+
+Com todo o meu amor,
+${senderName}
+`;
+
+/* ====== UTIL ====== */
+function normalizeText(s){
+  if(!s) return "";
+  // remove acentos, pontuação e normaliza case
+  return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,'').trim() : s.toLowerCase().trim();
+}
+
+/* ====== FASES ====== */
+let phase = 1;
+const dot1 = document.getElementById('dot1'), dot2 = document.getElementById('dot2'), dot3 = document.getElementById('dot3');
+const phaseTitle = document.getElementById('phaseTitle'), phaseSubtitle = document.getElementById('phaseSubtitle');
+
+function setPhase(n){
+  phase = n;
+  document.getElementById('phase1').style.display = (n===1 ? '' : 'none');
+  document.getElementById('phase2').style.display = (n===2 ? '' : 'none');
+  document.getElementById('phase3').style.display = (n===3 ? '' : 'none');
+  dot1.classList.toggle('active', n===1);
+  dot2.classList.toggle('active', n===2);
+  dot3.classList.toggle('active', n===3);
+
+  
+}
+
+/* ===== FASE 1: CORAÇÕES SEQUENCIAIS ===== */
+const area1 = document.getElementById('phase1Area');
+const counterEl = document.getElementById('phase1Counter');
+const restart1 = document.getElementById('restart1');
+let collected = 0;
+const TOTAL_HEARTS = 12;
+let spawning = false;
+
+function updateCounter(){ counterEl.innerText = `${collected} / ${TOTAL_HEARTS}`; }
+
+function spawnHeart(){
+  if(collected >= TOTAL_HEARTS) return;
+  const h = document.createElement('div');
+  h.className = 'heart';
+  h.innerText = '❤';
+  // position inside area (avoid edges)
+  const pad = 8;
+  const areaRect = area1.getBoundingClientRect();
+  const w = Math.max(40, Math.min(80, areaRect.width*0.08));
+  const hsize = w;
+  h.style.width = h.style.height = (w)+'px';
+  // percent positions (keep inside)
+  const left = Math.random() * 80 + 5; // 5%..85%
+  const top = Math.random() * 70 + 8;  // 8%..78%
+  h.style.left = left + '%';
+  h.style.top = top + '%';
+  h.style.lineHeight = h.style.height;
+  // appear animation
+  h.classList.add('pop');
+  // click handler
+  h.addEventListener('click', ()=> {
+    if(h.dataset.collected) return;
+    h.dataset.collected = '1';
+    h.style.transform = 'scale(.88)';
+    setTimeout(()=> h.remove(), 180);
+    collected++;
+    updateCounter();
+    if(collected >= TOTAL_HEARTS){
+      // finished phase 1
+      setTimeout(()=> { setPhase(2); }, 600);
+    } else {
+      // spawn next after a short delay
+      setTimeout(spawnHeart, 420 + Math.random()*420);
+    }
+  }, {passive:true});
+  // keyboard accessibility
+  h.tabIndex = 0;
+  h.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') h.click(); });
+  area1.appendChild(h);
+}
+
+function startPhase1(){
+  // clear any hearts and reset
+  area1.querySelectorAll('.heart').forEach(n=>n.remove());
+  collected = 0; updateCounter();
+  // start spawning (first one now, then chained)
+  setTimeout(spawnHeart, 250);
+}
+restart1.addEventListener('click', startPhase1);
+
+/* ===== FASE 2: COMPLETE O TRECHO ===== */
+const check2 = document.getElementById('check2');
+const restart2 = document.getElementById('restart2');
+
+function checkPhase2(){
+  const inputs = Array.from(document.querySelectorAll('#phase2 input'));
+  const results = inputs.map(i => normalizeText(i.value));
+  const expected = Array.from(document.querySelectorAll('#phase2 input')).map(i=> normalizeText(i.dataset.answer));
+  let allOk = true;
+  let wrongIdx = [];
+  for(let k=0;k<expected.length;k++){
+    if(results[k] !== expected[k]){ allOk = false; wrongIdx.push(k+1); }
+  }
+  if(allOk){
+    setPhase(3);
+    buildPhase3();
+  } else {
+    alert('Algumas respostas estão incorretas. Confira as linhas: ' + wrongIdx.join(', '));
+  }
+}
+check2.addEventListener('click', checkPhase2);
+restart2.addEventListener('click', ()=> {
+  document.querySelectorAll('#phase2 input').forEach(i=>i.value='');
+  document.querySelector('#phase2 input')?.focus();
+});
+
+/* ===== FASE 3: ARRANJAR PALAVRAS ===== */
+const target = ["Você","é","a","melhor","parte","dos","meus","dias"];
+const wordRow = document.getElementById('wordRow');
+const dropzone = document.getElementById('dropzone');
+const check3 = document.getElementById('check3');
+const restart3 = document.getElementById('restart3');
+
+function buildPhase3(){
+  wordRow.innerHTML = '';
+  dropzone.innerHTML = '';
+  const scrambled = [...target].sort(()=>Math.random()-0.5);
+  scrambled.forEach(w=>{
+    const el = document.createElement('div');
+    el.className='word';
+    el.textContent = w;
+    el.draggable = true;
+    el.addEventListener('dragstart', (e)=>{ e.dataTransfer.setData('text/plain', w); window.dragEl = el; setTimeout(()=>el.classList.add('dragging'),10); });
+    el.addEventListener('dragend', ()=>{ el.classList.remove('dragging'); window.dragEl = null; });
+    // allow click to move
+    el.addEventListener('click', ()=> { if(el.parentElement===wordRow) dropzone.appendChild(el); else wordRow.appendChild(el); });
+    wordRow.appendChild(el);
+  });
+  dropzone.ondragover = (e)=> e.preventDefault();
+  dropzone.ondrop = (e)=> { e.preventDefault(); const w = e.dataTransfer.getData('text/plain'); const el = Array.from(document.querySelectorAll('.word')).find(x=>x.textContent===w); if(el) dropzone.appendChild(el); };
+}
+check3.addEventListener('click', ()=>{
+  const placed = Array.from(dropzone.children).map(x=>x.textContent);
+  if(placed.length !== target.length){ alert('Complete a frase com todas as palavras.'); return; }
+  const ok = placed.every((w,i)=> normalizeText(w) === normalizeText(target[i]));
+  if(ok){ showFinal(); } else { alert('Ainda não está na ordem correta — tenta de novo!'); }
+});
+restart3.addEventListener('click', buildPhase3);
+
+/* ===== FINAL: mostrar mensagem longa e rolável ===== */
+const finalOverlay = document.getElementById('finalOverlay');
+const finalTextEl = document.getElementById('finalText');
+const closeFinal = document.getElementById('closeFinal');
+const copyFinal = document.getElementById('copyFinal');
+
+function showFinal(){
+  // fill final text (typing-like, but insert paragraphs so it remains scrollable)
+  finalTextEl.innerHTML = '';
+  const paragraphs = finalMessage.trim().split(/\n{1,}/).map(p => p.trim()).filter(Boolean);
+  // append all paragraphs (we can animate each paragraph typing)
+  let idx=0;
+  function appendNext(){
+    if(idx>=paragraphs.length) return;
+    const p = document.createElement('p');
+    p.textContent = ''; finalTextEl.appendChild(p);
+    const text = paragraphs[idx];
+    let i=0;
+    (function step(){
+      if(i<=text.length){
+        p.textContent = text.slice(0,i);
+        i++;
+        setTimeout(step, 8); // fast, but visible
+      } else {
+        idx++; appendNext();
+      }
+    })();
+  }
+  appendNext();
+  finalOverlay.classList.add('show');
+  finalOverlay.setAttribute('aria-hidden','false');
+}
+
+closeFinal.addEventListener('click', ()=> {
+  finalOverlay.classList.remove('show');
+  finalOverlay.setAttribute('aria-hidden','true');
+});
+copyFinal.addEventListener('click', ()=> {
+  navigator.clipboard?.writeText(finalMessage).then(()=> alert('Mensagem copiada! Agora você pode colar no WhatsApp.'));
+});
+
+/* ===== INIT ===== */
+setPhase(1);
+startPhase1();
+buildPhase3(); // prebuild phase3 words
+
+// accessibility: focus first input on phase2 when it is shown
+document.getElementById('check2').addEventListener('click', ()=>{ /* no-op to keep accessible */ });
+
+// ensure keyboard Enter works on inputs
+document.querySelectorAll('#phase2 input').forEach(i=>{
+  i.addEventListener('keydown',(e)=>{ if(e.key==='Enter') checkPhase2(); });
+});
+</script>
+</body>
+</html>
